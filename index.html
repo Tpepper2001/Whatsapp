@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Group Guru Aptitude Test</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #25D366; /* WhatsApp Green */
+            --secondary: #DCF8C6; /* Light Chat Bubble */
+            --dark: #1E293B; /* Slate 800 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--secondary);
+            color: var(--dark);
+        }
+        .container {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .option-button {
+            transition: all 0.2s;
+        }
+        .option-button:hover:not(:disabled) {
+            background-color: #34E781;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);
+        }
+        .option-button.selected {
+            border-color: var(--primary);
+            background-color: #E6F7ED;
+            color: var(--dark);
+            box-shadow: 0 0 10px rgba(37, 211, 102, 0.4);
+        }
+        .option-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background-color: #fff !important;
+                color: #000 !important;
+            }
+            #header, #controls, #timer-bar, .no-print {
+                display: none !important;
+            }
+            .container {
+                box-shadow: none !important;
+                border: 1px solid #ccc;
+            }
+            #results-container {
+                display: block !important;
+                margin: 0;
+            }
+            .question-card, .result-detail {
+                border: 1px solid #eee;
+                padding: 10px;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen flex items-start justify-center">
+
+    <!-- Main Container -->
+    <div id="app-container" class="container bg-white w-full max-w-4xl p-6 sm:p-10 rounded-xl">
+
+        <!-- Header -->
+        <header id="header" class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-bold text-center text-gray-800">WhatsApp Group Guru Aptitude Test</h1>
+            <p class="text-center text-gray-500 mt-2">Test your moderation, conflict, and administrative skills.</p>
+        </header>
+
+        <!-- Timer Bar -->
+        <div id="timer-bar" class="sticky top-0 bg-white z-10 p-2 -mx-2 mb-4 rounded-lg shadow-md border border-gray-100">
+            <div class="flex justify-between items-center text-sm font-semibold mb-1">
+                <span id="question-tracker" class="text-blue-600">Question 1 of 50</span>
+                <span id="timer-display" class="text-red-600">15:00 Remaining</span>
+            </div>
+            <div class="h-2 bg-gray-200 rounded-full">
+                <div id="progress-bar" class="h-2 bg-green-500 rounded-full transition-all duration-1000 ease-linear" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <div class="text-center p-8 border border-gray-200 rounded-xl bg-gray-50">
+                <h2 class="text-2xl font-bold mb-4">Are you ready to be a Group Guru?</h2>
+                <ul class="list-disc list-inside text-left mx-auto max-w-sm mb-6 space-y-2 text-gray-700">
+                    <li><span class="font-bold">Duration:</span> 15 Minutes (900 seconds)</li>
+                    <li><span class="font-bold">Questions:</span> 50 Multiple-Choice</li>
+                    <li><span class="font-bold">Topic:</span> Advanced WhatsApp Group Management</li>
+                    <li><span class="font-bold">Note:</span> Your answers are automatically saved as you click.</li>
+                </ul>
+                <button onclick="startTest()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-full shadow-lg transition duration-200">
+                    Start Test Now
+                </button>
+            </div>
+        </div>
+
+        <!-- Question Container (Initially hidden) -->
+        <div id="questions-container" class="hidden">
+            <!-- Questions will be dynamically inserted here -->
+        </div>
+
+        <!-- Navigation and Submit Controls (Initially hidden) -->
+        <div id="controls" class="hidden flex justify-between p-4 mt-6 border-t border-gray-200">
+            <button id="prev-btn" onclick="navigateQuestion(-1)" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-full transition duration-200 disabled:opacity-50" disabled>
+                Previous
+            </button>
+            <button id="next-btn" onclick="navigateQuestion(1)" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-full transition duration-200">
+                Next
+            </button>
+            <button id="submit-btn" onclick="submitTest()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-full transition duration-200 hidden">
+                Submit Test
+            </button>
+        </div>
+
+        <!-- Results Container (Initially hidden) -->
+        <div id="results-container" class="hidden text-center p-8">
+            <h2 class="text-4xl font-extrabold text-green-700 mb-4">Test Complete!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 text-gray-700">
+                <div class="result-detail p-5 bg-blue-50 rounded-xl shadow">
+                    <p class="text-xl font-medium">Score</p>
+                    <p id="final-score" class="text-4xl font-bold text-blue-600 mt-1">--/50</p>
+                </div>
+                <div class="result-detail p-5 bg-green-50 rounded-xl shadow">
+                    <p class="text-xl font-medium">Percentage</p>
+                    <p id="final-percentage" class="text-4xl font-bold text-green-600 mt-1">--%</p>
+                </div>
+                <div class="result-detail p-5 bg-yellow-50 rounded-xl shadow">
+                    <p class="text-xl font-medium">Time Taken</p>
+                    <p id="time-taken" class="text-4xl font-bold text-yellow-600 mt-1">--</p>
+                </div>
+            </div>
+
+            <button onclick="window.print()" class="no-print bg-gray-700 hover:bg-gray-800 text-white font-semibold py-3 px-8 rounded-full shadow-lg transition duration-200 mr-4">
+                Print Results
+            </button>
+            <button onclick="location.reload()" class="no-print bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-8 rounded-full shadow-lg transition duration-200">
+                Take Again
+            </button>
+
+            <div id="review-section" class="mt-10 text-left">
+                <h3 class="text-2xl font-bold mb-4 border-b pb-2 text-gray-800">Answer Review</h3>
+                <!-- Review details will be populated here -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Aptitude Test Questions (50 Total) ---
+        // Structure: { question: "...", options: ["...", "...", "...", "..."], answer: 0 } (0-indexed correct option)
+        const QUESTIONS = [
+            // Q1-Q10: Conflict, Etiquette, Privacy, Moderation, Scaling, Crisis, Admin, Engagement, Rules, Backlash
+            { q: "Two members are constantly arguing and derailing discussions. What is the immediate best action?", options: ["Give a private, clear warning to both members.", "Immediately remove both members without warning.", "Create a separate 'arguments' group for them.", "Ignore it; they will tire themselves out eventually."], answer: 0 },
+            { q: "A new member joins and immediately spams links to external commercial sites. What is the priority step?", options: ["Warn them about the spamming rules and delete the messages.", "Mute them for 24 hours to cool down.", "Remove and block the member immediately.", "Set the group to 'Admins Only' posting mode."], answer: 0 },
+            { q: "A member requests the phone numbers of all group participants. How should the admin respond?", options: ["Decline the request, citing member privacy policy.", "Share only non-business account numbers.", "Ask the entire group if they mind sharing their numbers.", "Share numbers publicly available on their profiles."], answer: 0 },
+            { q: "Your 'Book Club' group is frequently derailed by off-topic political memes. What is the most balanced enforcement rule?", options: ["Post a friendly reminder about the group's focus and delete the posts.", "Enforce zero-tolerance for off-topic content with immediate removal.", "Create a side chat dedicated solely to memes and politics.", "Limit all group members to only 5 messages per day."], answer: 0 },
+            { q: "The group hits 256 members and activity drops due to overwhelming noise. What is the best long-term strategy for engagement?", options: ["Split the large group into smaller, niche sub-groups based on specific interests.", "Limit posting to 10 messages per day per member.", "Make every active member an admin to decentralize moderation.", "Mute all non-admins permanently."], answer: 0 },
+            { q: "A group member posts content that is sensitive, illegal, or grossly offensive. What is the fastest and safest administrative action?", options: ["Immediately remove the member and delete the message for everyone.", "Report the message to WhatsApp and wait for platform action.", "Ask the member politely to delete their own message.", "Immediately leave the group to distance yourself from the content."], answer: 0 },
+            { q: "When selecting a co-admin, what is the MOST important administrative quality to consider?", options: ["Their ability to handle and de-escalate interpersonal conflict.", "Their amount of screen time and availability.", "Their phone's operating system version (iOS vs. Android).", "How often they share viral media or videos."], answer: 0 },
+            { q: "The group has been silent for a week. What is the most effective technique to re-ignite engagement?", options: ["Post a relevant, open-ended question that encourages discussion about the topic.", "Post 50 random emojis to see who reacts first.", "Remove the bottom 10% of least active members.", "Start sending only long, multi-minute voice notes."], answer: 0 },
+            { q: "When is the optimal time to establish and clearly post the group's rules?", options: ["Immediately upon group creation in the description and a pinned message.", "When the first major rule violation occurs.", "When the group reaches 100 members.", "Only if the group is formal or corporate."], answer: 0 },
+            { q: "An admin decision (e.g., muting a member) is met with strong backlash. How should the admin proceed?", options: ["Open a brief poll to gauge sentiment and post a calm, clear rationale for the decision.", "Defend the decision aggressively and challenge dissenters.", "Mute all members who disagree with the decision.", "Close the group to new messages for 24 hours to stop the debate."], answer: 0 },
+            // Q11-Q20: (Conflict V2, Etiquette V2, Privacy V2, Moderation V2, Scaling V2, Crisis V2, Admin V2, Engagement V2, Rules V2, Backlash V2)
+            { q: "A member is repeatedly posting misinformation despite being warned. The group is starting to question the admin’s authority. What is the next logical step?", options: ["Set a final, public ultimatum with removal as the consequence.", "Only delete the messages and ignore the member.", "Allow other members to publicly debate the misinformation.", "Create a new group without that member."], answer: 0 },
+            { q: "A member is posting multiple 'Good Morning' stickers daily, cluttering the feed. How should a good admin handle this recurring low-level issue?", options: ["Address the behavior privately, asking them to limit non-essential posts.", "Implement a strict 'no stickers' rule immediately.", "Post an anonymous public rebuke in the group.", "Just delete the stickers silently every day."], answer: 0 },
+            { q: "A malicious link is shared that promises 'free premium access' and requests credentials. What is the admin's duty regarding safety?", options: ["Post a warning about phishing and delete the link immediately.", "Wait for WhatsApp to filter the link.", "Click the link yourself to verify the threat.", "Ignore it if no one has clicked yet."], answer: 0 },
+            { q: "The group's topic is sensitive (e.g., medical support). Members start using harsh or non-inclusive language. What moderation tactic is best?", options: ["Introduce a 'Kindness and Empathy' policy and enforce it strictly.", "Remove anyone who uses slang.", "Switch the group topic to something less sensitive.", "Only allow text messages, no media or emojis."], answer: 0 },
+            { q: "You need to add a large number of contacts (50+) without manually selecting them. What is the required functionality/workaround?", options: ["Use the 'Invite via Link' feature and share the link via email or external communication.", "WhatsApp does not allow adding more than 10 contacts at once.", "Temporarily make all existing members admins to help add people.", "Contact WhatsApp support to request a bulk upload feature."], answer: 0 },
+            { q: "A member accidentally shares highly embarrassing personal media meant for another chat. The member immediately regrets it. What is the most humane response?", options: ["Use 'Delete for Everyone' and privately reassure the member that the error is corrected.", "Post a message asking everyone to ignore the content.", "Remove the member to save them from embarrassment.", "Take a screenshot before deleting it as evidence."], answer: 0 },
+            { q: "How can an admin prevent unauthorized members from inviting random people to a private group?", options: ["Change the group settings so 'Edit group info' is restricted to admins only.", "The admin must constantly monitor the 'Added by' list.", "There is no setting; you must trust your members.", "Only the creator of the group can control invite permissions."], answer: 0 },
+            { q: "To measure member satisfaction, which method is the most effective and least intrusive?", options: ["Post an anonymous poll about group quality and direction.", "Require all members to provide a rating via direct message.", "Post a list of all members and ask others to publicly rate them.", "Leave the group for 24 hours to see who messages you."], answer: 0 },
+            { q: "A member claims they didn't know the rules. Where is the BEST place for an admin to direct them?", options: ["The Group Description, which can hold up to 2048 characters.", "A separate linked document on Google Drive.", "A recurring automated message posted once a day.", "A personal message only to that member."], answer: 0 },
+            { q: "A decision is made to remove a member, leading to public debate. The admin should immediately:", options: ["Post a concise, final statement explaining the rule violated and close further discussion on the matter.", "Re-add the member to stop the conflict.", "Remove anyone who expresses support for the removed member.", "Create a new, secret admin group to discuss it internally."], answer: 0 },
+            // Q21-Q50: Variations
+            { q: "If a member posts excessively long voice notes that others complain about, what is the first step?", options: ["Suggest they summarize main points in text before the note.", "Mute them permanently.", "Tell them voice notes are forbidden.", "Request a poll for removal."], answer: 0 },
+            { q: "A member's profile name and photo are offensive. The admin should:", options: ["Ask them to change it privately, citing group decorum.", "Change their display name forcibly.", "Remove them instantly.", "Ignore profile elements outside the chat content."], answer: 0 },
+            { q: "What is the primary risk of using 'Reply Privately' to address a public conflict?", options: ["The original conflict remains unresolved in the group.", "The message may not be seen.", "It generates too much private chat noise.", "It encourages future private conflicts."], answer: 0 },
+            { q: "When migrating from an old to a new group, what is the best strategy?", options: ["Lock the old group to 'Admins Only' and share the new link.", "Remove everyone from the old group first.", "Send a group broadcast message about the change.", "Change the old group's name to 'New Group Link Inside.'"], answer: 0 },
+            { q: "How do you calculate the engagement rate of a group over a week?", options: ["Total unique posters / Total members.", "Total messages / Total media sent.", "Total emojis / Total stickers.", "Total views / Total clicks."], answer: 0 },
+            { q: "If a member posts confidential business data, the admin should immediately:", options: ["Delete the message for everyone and issue a strict warning.", "Contact their employer directly.", "Save the message as legal evidence.", "Start a private group vote on removal."], answer: 0 },
+            { q: "What is the key benefit of restricting 'Send messages' to 'Admins only' temporarily?", options: ["It provides an emergency broadcast channel during a crisis.", "It allows non-admins to relax.", "It forces members to use individual chats.", "It makes the group look more professional."], answer: 0 },
+            { q: "A member leaves the group and then immediately re-joins. What is the most likely reason?", options: ["They accidentally clicked the link.", "They wanted to clear their chat history without archiving.", "They were testing the admin's reaction.", "They are looking for an admin role."], answer: 1 },
+            { q: "To maintain topic focus in a growing group, the admin should prioritize:", options: ["Reviewing the group description monthly and updating it.", "Removing all members who are silent.", "Requiring mandatory participation.", "Switching to a more general topic."], answer: 0 },
+            { q: "If a member repeatedly adds contacts without permission, what setting should the admin check?", options: ["'Edit group settings' - Who can add participants.", "'Restrict Group' - Who can send messages.", "'Privacy' - Who can see my profile.", "'Security' - End-to-end encryption status."], answer: 0 },
+            { q: "What is the most secure method for sharing group rules?", options: ["Pinning a message with a link to a PDF document.", "Posting them as a single, long message once.", "Relying on word-of-mouth among members.", "Posting them in the Status section."], answer: 0 },
+            { q: "How can an admin track which members have read a critical announcement?", options: ["Use the 'Message Info' feature on the announcement message.", "Send the message as an individual broadcast list.", "Ask members to reply 'Read'.", "There is no built-in tracking for group read receipts."], answer: 0 },
+            { q: "A member posts content that is technically legal but ethically dubious. Best approach?", options: ["Publicly state the content is against community values and ask for its removal.", "Silently remove the member.", "Let the group decide its ethical boundaries.", "Report the member to WhatsApp for legal review."], answer: 0 },
+            { q: "How do you mitigate 'Notification Fatigue' in a high-traffic group?", options: ["Encourage members to mute the group and check it periodically.", "Post only during specified hours.", "Set up a separate 'Announcements' group for critical info.", "Limit media sharing."], answer: 0 },
+            { q: "A member posts a competitor's link. How should the admin handle it?", options: ["Evaluate the content's relevance; delete and warn if promotional.", "Post a counter-link immediately.", "Remove the member without discussion.", "Publicly shame the member for disloyalty."], answer: 0 },
+            { q: "What is the main purpose of the 'Group Description' field?", options: ["To set clear expectations, topic, and rules for new and existing members.", "To be a searchable title for the group.", "To host an index of past conversations.", "To show who the primary admin is."], answer: 0 },
+            { q: "If a group becomes non-compliant with WhatsApp TOS, what is the ultimate risk for the admin?", options: ["The group will be automatically shut down and the admin's account banned.", "The group will be downgraded to a Broadcast List.", "All messages will be watermarked as 'Non-compliant'.", "They will receive a warning email."], answer: 0 },
+            { q: "To encourage diverse perspectives, an admin should regularly:", options: ["Tag specific, quieter members into relevant discussions.", "Post controversial, polarizing topics.", "Delete opinions that dominate the conversation.", "Conduct private interviews with all members."], answer: 0 },
+            { q: "What is the first step in resolving a technical issue reported by a member (e.g., cannot see messages)?", options: ["Ask them to check their network connection and app version.", "Assume it's a platform-wide bug.", "Tell them to restart their phone.", "Remove and re-add them to the group."], answer: 0 },
+            { q: "If a member tries to dox (reveal private info) another member, the admin should:", options: ["Remove the member and report the message to WhatsApp.", "Start a group-wide discussion on the ethics of doxing.", "Ignore it if the information is public already.", "Remove the victim for safety."], answer: 0 },
+            { q: "To ensure fairness in a large decision (e.g., topic change), the best tool is:", options: ["WhatsApp's built-in poll feature.", "A mandatory voice note from every member.", "A public argument forum.", "A private, unrecorded admin meeting."], answer: 0 },
+            { q: "What is the optimal image file size for the group icon to ensure fast loading?", options: ["The smallest file size that maintains clear resolution.", "The maximum file size allowed by the platform.", "Exactly 1MB.", "A high-resolution PNG only."], answer: 0 },
+            { q: "When archiving a group, what happens to the chat history?", options: ["It remains locally on the user's device and is accessible in the 'Archived Chats' folder.", "It is deleted permanently.", "It is uploaded to a cloud server.", "It is automatically backed up and sent to the admin."], answer: 0 },
+            { q: "How should an admin react to persistent, petty, non-derailing arguments?", options: ["Privately suggest they take their specific discussion to a private chat.", "Publicly mock the arguing members.", "Remove them for generating too many notifications.", "Mute the group for all users."], answer: 0 },
+            { q: "What is the main risk of having too many admins in a group?", options: ["Inconsistent rule enforcement and confusing overlapping actions.", "Increased server load.", "Higher chance of unauthorized group deletion.", "The group becomes too quiet."], answer: 0 },
+            { q: "If a member consistently posts links without any context or summary, the admin should advise them to:", options: ["Provide a 1-2 sentence summary of the link's content.", "Only use shortened URLs.", "Send the link via a private message.", "Use a screen recording instead of a link."], answer: 0 },
+            { q: "To prevent accidental group deletion, the admin should:", options: ["Ensure there is more than one active admin.", "Back up the chat history weekly.", "Use a different group icon.", "Never update the group description."], answer: 0 },
+            { q: "When is it appropriate to use a Broadcast List instead of a Group?", options: ["When you want to send a one-way message to many contacts who do not need to interact with each other.", "When you want to facilitate a two-way discussion.", "When you want members to see each other's contact information.", "When the group size exceeds 256 members."], answer: 0 },
+            { q: "What is the best way to handle a request to change the group's entire purpose?", options: ["Run a poll and discuss the change with the group's core, active members.", "Make the change instantly to avoid debate.", "Refuse the change completely.", "Create two new groups and let members choose."], answer: 0 },
+            { q: "What is the key setting to protect the group from being flooded by non-admins changing the title/icon?", options: ["Set 'Edit group info' to 'Only Admins'.", "Set 'Send messages' to 'Only Admins'.", "Use a locked-down group link.", "Appoint a specific 'Title Admin'."], answer: 0 }
+        ];
+
+        // --- Test State and Variables ---
+        const TIME_LIMIT_SECONDS = 900; // 15 minutes
+        let timeRemaining = TIME_LIMIT_SECONDS;
+        let timerInterval;
+        let isTestRunning = false;
+        let currentQuestionIndex = 0;
+        // User selections: Array to store the selected option index (0, 1, 2, or 3) for each question.
+        let userSelections = new Array(QUESTIONS.length).fill(null);
+        let startTime;
+        let endTime;
+
+        // --- DOM Elements ---
+        const startScreen = document.getElementById('start-screen');
+        const questionsContainer = document.getElementById('questions-container');
+        const resultsContainer = document.getElementById('results-container');
+        const controls = document.getElementById('controls');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionTracker = document.getElementById('question-tracker');
+
+        // --- Core Functions ---
+
+        function startTest() {
+            startTime = Date.now();
+            isTestRunning = true;
+            startScreen.classList.add('hidden');
+            questionsContainer.classList.remove('hidden');
+            controls.classList.remove('hidden');
+            renderQuestions();
+            updateNavigationButtons();
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    submitTest(true); // Auto-submit
+                    return;
+                }
+                timeRemaining--;
+                updateTimerDisplay();
+                updateProgressBar();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            const seconds = (timeRemaining % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${minutes}:${seconds} Remaining`;
+
+            if (timeRemaining <= 60) {
+                timerDisplay.classList.add('text-red-700', 'animate-pulse');
+            } else {
+                timerDisplay.classList.remove('text-red-700', 'animate-pulse');
+            }
+        }
+
+        function updateProgressBar() {
+            const percentage = (timeRemaining / TIME_LIMIT_SECONDS) * 100;
+            progressBar.style.width = `${percentage}%`;
+        }
+
+        function renderQuestions() {
+            questionsContainer.innerHTML = '';
+            QUESTIONS.forEach((q, index) => {
+                const isCurrent = index === currentQuestionIndex;
+                const questionHtml = `
+                    <div id="q-${index}" class="question-card p-6 border border-gray-200 rounded-xl bg-gray-50 mb-6 ${isCurrent ? '' : 'hidden'}">
+                        <p class="text-xl font-semibold mb-6 text-gray-900">
+                            <span class="text-2xl font-bold mr-2 text-green-600">${index + 1}.</span> ${q.q}
+                        </p>
+                        <div class="space-y-3">
+                            ${q.options.map((option, optIndex) => `
+                                <button
+                                    class="option-button w-full text-left p-3 rounded-lg border-2 border-gray-300 text-gray-700 bg-white shadow-sm transition duration-150 ease-in-out
+                                    ${userSelections[index] === optIndex ? 'selected border-green-500 bg-green-50' : 'hover:bg-gray-100'}"
+                                    data-q-index="${index}"
+                                    data-opt-index="${optIndex}"
+                                    onclick="selectAnswer(${index}, ${optIndex})"
+                                >
+                                    ${String.fromCharCode(65 + optIndex)}. ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                questionsContainer.insertAdjacentHTML('beforeend', questionHtml);
+            });
+        }
+
+        function selectAnswer(qIndex, optIndex) {
+            userSelections[qIndex] = optIndex;
+            // Update the UI for the selected question
+            const qCard = document.getElementById(`q-${qIndex}`);
+            const buttons = qCard.querySelectorAll('.option-button');
+            buttons.forEach(btn => {
+                btn.classList.remove('selected', 'border-green-500', 'bg-green-50');
+                btn.classList.add('border-gray-300', 'bg-white', 'hover:bg-gray-100');
+            });
+            buttons[optIndex].classList.add('selected', 'border-green-500', 'bg-green-50');
+            buttons[optIndex].classList.remove('border-gray-300', 'bg-white', 'hover:bg-gray-100');
+        }
+
+        function navigateQuestion(direction) {
+            // Hide current question
+            document.getElementById(`q-${currentQuestionIndex}`).classList.add('hidden');
+
+            currentQuestionIndex += direction;
+
+            // Show new question
+            document.getElementById(`q-${currentQuestionIndex}`).classList.remove('hidden');
+
+            updateNavigationButtons();
+        }
+
+        function updateNavigationButtons() {
+            prevBtn.disabled = currentQuestionIndex === 0;
+            
+            if (currentQuestionIndex === QUESTIONS.length - 1) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+
+            questionTracker.textContent = `Question ${currentQuestionIndex + 1} of ${QUESTIONS.length}`;
+        }
+
+        function submitTest(isTimeout = false) {
+            clearInterval(timerInterval);
+            isTestRunning = false;
+            endTime = Date.now();
+
+            // 1. Calculate Score
+            let correctCount = 0;
+            QUESTIONS.forEach((q, index) => {
+                if (userSelections[index] === q.answer) {
+                    correctCount++;
+                }
+            });
+
+            // 2. Calculate Time Taken
+            const totalTimeMs = endTime - startTime;
+            const totalSeconds = Math.round(totalTimeMs / 1000);
+            const timeTakenMinutes = Math.floor(totalSeconds / 60);
+            const timeTakenSeconds = totalSeconds % 60;
+            const timeTakenDisplay = `${timeTakenMinutes}m ${timeTakenSeconds}s`;
+
+            // 3. Update Results UI
+            questionsContainer.classList.add('hidden');
+            controls.classList.add('hidden');
+            timerDisplay.parentElement.parentElement.classList.add('hidden'); // Hide the timer bar
+            resultsContainer.classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = `${correctCount}/${QUESTIONS.length}`;
+            const percentage = (correctCount / QUESTIONS.length) * 100;
+            document.getElementById('final-percentage').textContent = `${percentage.toFixed(1)}%`;
+            document.getElementById('time-taken').textContent = isTimeout ? '15m 0s (Timeout)' : timeTakenDisplay;
+
+            // 4. Generate Review Section
+            renderReviewSection();
+        }
+
+        function renderReviewSection() {
+            const reviewSection = document.getElementById('review-section');
+            reviewSection.innerHTML = '<h3 class="text-2xl font-bold mb-4 border-b pb-2 text-gray-800">Answer Review</h3>';
+
+            QUESTIONS.forEach((q, index) => {
+                const userChoiceIndex = userSelections[index];
+                const isCorrect = userChoiceIndex === q.answer;
+                const correctOptionText = q.options[q.answer];
+                const userChoiceText = userChoiceIndex !== null ? q.options[userChoiceIndex] : 'No Answer Selected';
+
+                const statusColor = isCorrect ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500';
+                const statusIcon = isCorrect ? '&#10003;' : '&#10007;'; // Check/Cross
+
+                const reviewHtml = `
+                    <div class="review-card p-4 rounded-lg border-2 mb-4 ${statusColor}">
+                        <p class="text-lg font-semibold text-gray-800 mb-2">${index + 1}. ${q.q} <span class="float-right text-xl">${statusIcon}</span></p>
+                        <p class="text-sm">
+                            <span class="font-bold">Your Answer:</span>
+                            <span class="${isCorrect ? 'text-green-700' : 'text-red-700'}">${userChoiceText}</span>
+                        </p>
+                        ${!isCorrect ? `<p class="text-sm">
+                            <span class="font-bold">Correct Answer:</span>
+                            <span class="text-green-700">${correctOptionText}</span>
+                        </p>` : ''}
+                    </div>
+                `;
+                reviewSection.insertAdjacentHTML('beforeend', reviewHtml);
+            });
+        }
+
+        // Initialize display for the timer
+        window.onload = function() {
+            updateTimerDisplay();
+        };
+
+    </script>
+</body>
+</html>
